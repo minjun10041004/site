@@ -477,6 +477,7 @@
   const authError = el('authError');
   const settingsUsernameEl = el('settingsUsername');
   const logoutBtn = el('logoutBtn');
+  const grantAllSwordsBtn = el('grantAllSwordsBtn');
 
   const timerSubjectLabel = el('timerSubjectLabel');
   const timerDisplay = el('timerDisplay');
@@ -3169,6 +3170,23 @@
   logoutBtn.addEventListener('click', async () => {
     if (saveTimer) await flushSave();
     await sb.auth.signOut();
+  });
+
+  grantAllSwordsBtn.addEventListener('click', () => {
+    const missing = NEBELAC_SWORDS.filter((s) => !discoveredSwordIds.includes(s.id));
+    if (!missing.length) {
+      showToast('✳ 이미 모든 검을 보유하고 있어요.');
+      return;
+    }
+    if (!confirm(`아직 없는 검 ${missing.length}자루를 전부 도감에 지급할까요?`)) return;
+    missing.forEach((s) => discoveredSwordIds.push(s.id));
+    queueSave();
+    renderCodex();
+    renderHallPanel();
+    renderGrowthPanel();
+    renderJourneyPanel();
+    renderProfile();
+    showToast(`✳ 검 ${missing.length}자루를 도감에 지급했어요.`);
   });
 
   let authMode = 'login';
