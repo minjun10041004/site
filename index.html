@@ -1,847 +1,344 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-build" content="20261209-grantall1">
-<!-- GitHub Pages serves this file as-is with no custom HTTP headers, so a
-     real CSP header isn't possible here -- this meta-tag version is the
-     strongest defense-in-depth available on static hosting. It can't carry
-     frame-ancestors (meta-tag CSP ignores that directive per spec), so
-     click-jacking framing isn't covered by this alone. Every source here
-     is a domain the app actually loads from; nothing is broadened for
-     convenience. -->
-<meta http-equiv="Content-Security-Policy" content="
-  default-src 'self';
-  script-src 'self' https://cdn.jsdelivr.net;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  font-src 'self' https://fonts.gstatic.com;
-  img-src 'self' data:;
-  connect-src 'self' https://mtjqnbmtyiqncococimb.supabase.co;
-  base-uri 'self';
-  form-action 'self';
-  object-src 'none';
-">
-<title>네벨라크</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗡️</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=Cinzel:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209-grantall1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 가족 달력</title>
+<meta name="claude:search" content="가족이 함께 쓰는 공유 달력입니다. 월간 달력에서 일정을 추가, 수정, 삭제하면 같은 링크를 연 모든 기기에 실시간으로 반영됩니다. 구성원별 색상으로 일정을 구분합니다. 가족 일정표, 공유 캘린더, 패밀리 플래너라고도 부를 수 있습니다.">
+<style>
+:root{
+  --bg:#faf7f2;--card:#fff;--ink:#2b2a28;--mute:#8a847b;--line:#ebe5da;--accent:#e2724a;--today:#fff1ea;--shadow:0 6px 24px rgba(60,40,20,.12);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#1b1a18;--card:#262421;--ink:#f1ede6;--mute:#9b948a;--line:#38352f;--accent:#f08a63;--today:#3a2a22;--shadow:0 6px 24px rgba(0,0,0,.5)}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:16px 12px 40px}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:20px;margin:0 auto 0 0;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--card);padding:7px 12px;border-radius:10px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.danger{color:#d33}
+.nav{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.nav .title{font-size:19px;font-weight:700;min-width:130px;text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.chip.off{opacity:.4}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.status{font-size:12px;color:var(--mute);margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.dow{padding:8px 4px;text-align:center;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line)}
+.dow:first-child,.day.sun .num{color:#d9534f}
+.dow:nth-child(7),.day.sat .num{color:#4a7bd0}
+.day{min-height:92px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;cursor:pointer;overflow:hidden;min-width:0}
+.day:nth-child(7n){border-right:0}
+.day.other{opacity:.4}
+.day.today{background:var(--today)}
+.day:hover{background:var(--today)}
+.num{font-size:12px;font-weight:600;margin-bottom:2px;display:inline-block;min-width:20px;text-align:center}
+.day.today .num{background:var(--accent);color:#fff;border-radius:999px;padding:1px 5px}
+.ev{display:block;font-size:11px;line-height:1.35;padding:1px 5px;margin-top:2px;border-radius:5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{font-size:11px;color:var(--mute);margin-top:2px}
+@media (max-width:600px){.day{min-height:68px;padding:2px}.ev{font-size:10px;padding:0 3px}}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:12px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--card);border-radius:16px;box-shadow:var(--shadow);width:100%;max-width:420px;max-height:92vh;overflow:auto;padding:18px}
+.modal h2{margin:0 0 12px;font-size:17px}
+label{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+textarea{resize:vertical;min-height:60px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+.list{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--bg)}
+.item .t{font-weight:600;font-size:14px}.item .s{font-size:12px;color:var(--mute)}
+.empty{color:var(--mute);font-size:13px;padding:6px 2px}
+.mrow{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.mrow input[type=color]{width:44px;padding:2px;height:36px;flex:none}
+.note{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.5}
+</style>
 </head>
 <body>
-
-<div class="auth-gate" id="authGate">
-  <div class="auth-card">
-    <div class="auth-brand"><span>🗡️</span> 네벨라크</div>
-    <div class="auth-tabs">
-      <button type="button" class="auth-tab active" data-mode="login">로그인</button>
-      <button type="button" class="auth-tab" data-mode="signup">회원가입</button>
-    </div>
-    <form id="authForm" class="auth-form">
-      <input type="text" id="authUsername" placeholder="아이디" autocomplete="username" required maxlength="24">
-      <input type="password" id="authPassword" placeholder="비밀번호 (4자 이상)" autocomplete="current-password" required maxlength="64" minlength="4">
-      <button type="submit" class="btn-primary auth-submit" id="authSubmitBtn">로그인</button>
-    </form>
-    <p class="auth-error" id="authError"></p>
-    <p class="auth-note">계정으로 로그인하면 어떤 기기에서든 이어서 사용할 수 있어요.</p>
-  </div>
-</div>
-
-<!-- Anti-idle check-in. Fires every 3h of an active measurement; if it is
-     not answered within an hour the whole measurement is voided, so a timer
-     left running unattended cannot bank 성휘. -->
-<div class="modal-gate hidden" id="checkinGate">
-  <div class="modal-card">
-    <span class="modal-icon" aria-hidden="true">👀</span>
-    <h2 class="modal-title">공부하고 있나요?</h2>
-    <p class="modal-text" id="checkinText"></p>
-    <p class="modal-countdown" id="checkinCountdown"></p>
-    <button type="button" class="btn-primary modal-btn" id="checkinYesBtn">네, 공부 중이에요</button>
-    <p class="modal-note">1시간 안에 누르지 않으면 이번 측정은 무효 처리돼요.</p>
-  </div>
-</div>
-
-<!-- Shown when a measurement ends, so only the time actually spent studying
-     gets recorded. -->
-<div class="modal-gate hidden" id="adjustGate">
-  <div class="modal-card">
-    <button type="button" class="modal-close" id="adjustCancelBtn" aria-label="측정 이어하기 (종료 취소)">×</button>
-    <span class="modal-icon" aria-hidden="true">⏱️</span>
-    <h2 class="modal-title">실제로 공부한 시간</h2>
-    <p class="modal-text" id="adjustMeasured"></p>
-    <div class="adjust-value" id="adjustValue">00:00:00</div>
-    <input type="range" class="adjust-range" id="adjustRange" min="0" max="1" value="1" step="1" aria-label="실제로 공부한 시간">
-    <div class="adjust-scale"><span>0분</span><span id="adjustMax">0분</span></div>
-    <p class="modal-note" id="adjustReward"></p>
-    <button type="button" class="btn-primary modal-btn" id="adjustConfirmBtn">이 시간으로 기록하기</button>
-  </div>
-</div>
-
-<div class="bg-decor" aria-hidden="true">
-  <span class="blob blob-a"></span>
-  <span class="blob blob-b"></span>
-  <span class="blob blob-c"></span>
-</div>
-
-<div class="app">
-
-  <div class="topbar">
-    <div class="topbar-currencies">
-      <div class="gold-badge" title="보유 성휘">
-        <span class="gold-icon" aria-hidden="true"></span>
-        <span>성휘 : <strong id="goldAmount">0</strong></span>
-      </div>
-      <div class="gold-badge core-badge" title="보유 성핵">
-        <span class="core-icon" aria-hidden="true"></span>
-        <span>성핵 : <strong id="topCoreAmount">0</strong></span>
-      </div>
-      <div class="gold-badge seal-badge" title="보유 별자리 인장">
-        <span class="seal-icon" aria-hidden="true"></span>
-        <span>인장 : <strong id="topSealAmount">0</strong></span>
-      </div>
-    </div>
-    <nav class="tab-nav" id="tabNav">
-      <button class="tab-btn active" data-tab="main">🏠 메인</button>
-      <button class="tab-btn" data-tab="study">⏱️ 집중</button>
-      <button class="tab-btn" data-tab="journey">🗺️ 여정</button>
-      <button class="tab-btn" data-tab="hall">⚔️ 검의 전당</button>
-      <button class="tab-btn" data-tab="growth">📈 성장</button>
-      <button class="tab-btn" data-tab="codex">📖 도감</button>
-      <button class="tab-btn" data-tab="record">📝 기록</button>
-      <button class="tab-btn" data-tab="profile">🪪 프로필</button>
-      <button class="tab-btn" data-tab="ranking">🏆 랭킹</button>
-      <button class="tab-btn" data-tab="settings">⚙️ 설정</button>
-    </nav>
-  </div>
-
-  <section class="tab-panel active" id="panel-main">
-
-  <!-- Header -->
-  <header class="hero">
-    <div class="hero-top">
-      <div class="exam-dday-wrap">
-        <span class="exam-dday-value" id="examDday">D-0</span>
-        <span class="exam-dday-label">2027.11.18 시험까지</span>
-      </div>
-    </div>
-
-    <div class="hero-main">
-      <div class="hero-text">
-        <p class="hero-date" id="todayDate"></p>
-        <h1 class="hero-quote" id="motivationQuote">최선의 결과가 아닌 최선의 노력을</h1>
-        <div class="hero-stats">
-          <div class="stat">
-            <span class="stat-value" id="streakValue">0</span>
-            <span class="stat-label">연속 달성일 🔥</span>
-          </div>
-          <div class="stat">
-            <span class="stat-value" id="upcomingCount">0</span>
-            <span class="stat-label">다가오는 일정</span>
-          </div>
-          <div class="stat">
-            <span class="stat-value" id="todoCount">0</span>
-            <span class="stat-label">오늘 할 일</span>
-          </div>
-          <div class="stat">
-            <span class="stat-value" id="mainTodayStudy">0분</span>
-            <span class="stat-label">오늘 공부시간</span>
-          </div>
-          <div class="stat">
-            <span class="stat-value" id="incomePerMinute">0</span>
-            <span class="stat-label" id="incomePerMinuteLabel">분당 성휘</span>
-          </div>
-          <div class="stat">
-            <span class="stat-value" id="incomePerHour">0</span>
-            <span class="stat-label">시간당 성휘</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="progress-ring-wrap">
-        <svg class="progress-ring" viewBox="0 0 140 140">
-          <circle class="ring-bg" cx="70" cy="70" r="60"></circle>
-          <circle class="ring-fg" id="ringFg" cx="70" cy="70" r="60"></circle>
-        </svg>
-        <div class="progress-ring-label">
-          <span id="ringPercent">0%</span>
-          <small>오늘 완료율</small>
-        </div>
-      </div>
-    </div>
+<div class="wrap">
+  <header>
+    <h1>🏡 우리 가족 달력</h1>
+    <button class="btn" id="btnMembers">가족 관리</button>
+    <button class="btn primary" id="btnAdd">+ 일정 추가</button>
   </header>
-
-  <main class="grid">
-
-    <!-- Equipped sword mini-card -->
-    <section class="card main-sword-card">
-      <div class="card-head">
-        <h2><span class="card-icon">⚔️</span> 장착 중인 검</h2>
-        <span class="sword-grade rar-chip rar-0" id="mainSwordGrade">시작 검</span>
-      </div>
-      <div class="main-sword-body">
-        <div class="sword-art-box small">
-          <img id="mainSwordImg" alt="" hidden decoding="async">
-          <span class="sword-art-placeholder" id="mainSwordPlaceholder">이미지 준비 중</span>
-        </div>
-        <div class="main-sword-info">
-          <h3 class="main-sword-name">
-            <span id="mainSwordName">무명의 연습검</span>
-            <span class="enhance-badge" id="mainSwordEnhanceBadge" hidden></span>
-          </h3>
-          <span class="resonance-badge" id="mainSwordResonanceBadge" hidden></span>
-          <p class="main-sword-income" id="mainSwordIncome">분당 +0 성휘</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Today's Todo Section -->
-    <section class="card todo-card">
-      <div class="card-head">
-        <h2><span class="card-icon">✅</span> 오늘의 할 일</h2>
-        <div class="day-nav">
-          <button id="prevDay" class="icon-btn small" title="이전 날">◀</button>
-          <span id="viewingDate" class="viewing-date"></span>
-          <button id="nextDay" class="icon-btn small" title="다음 날">▶</button>
-          <button id="jumpToday" class="chip-btn" title="오늘로 이동">오늘</button>
-        </div>
-      </div>
-
-      <ul class="todo-list" id="todoList">
-        <!-- rendered by JS -->
-      </ul>
-
-      <form id="todoForm" class="add-row">
-        <span class="add-row-plus">+</span>
-        <input type="text" id="todoText" placeholder="할 일을 입력하고 Enter" required maxlength="80">
-      </form>
-      <p class="empty-state" id="todoEmpty">아직 할 일이 없어요. 위 입력창에 첫 할 일을 적어보세요 💪</p>
-
-      <div class="day-summary">
-        <div class="day-summary-bar">
-          <div class="day-summary-fill" id="daySummaryFill"></div>
-        </div>
-        <span class="day-summary-text"><strong id="daySummaryPercent">0%</strong> 완료</span>
-      </div>
-    </section>
-
-    <!-- Schedule Section -->
-    <section class="card schedule-card">
-      <div class="card-head">
-        <h2><span class="card-icon">📅</span> 일정 &amp; D-Day</h2>
-        <span class="badge" id="scheduleBadge">0개</span>
-      </div>
-
-      <ul class="schedule-list" id="scheduleList">
-        <!-- rendered by JS -->
-      </ul>
-      <p class="empty-state" id="scheduleEmpty">아직 등록된 일정이 없어요. 첫 일정을 추가해보세요 ✨</p>
-
-      <form id="scheduleForm" class="inline-form">
-        <input type="text" id="scheduleTitle" placeholder="일정 이름 (예: 기말고사)" required maxlength="60">
-        <input type="date" id="scheduleDate" required>
-        <button type="submit" class="btn-primary">추가</button>
-      </form>
-    </section>
-
-    <!-- Exam Checklist Section -->
-    <section class="card exam-checklist-card">
-      <div class="card-head">
-        <h2><span class="card-icon">📝</span> 시험 전 체크리스트</h2>
-        <span class="badge" id="examChecklistBadge">0개</span>
-      </div>
-
-      <div class="exam-tab-row" id="examSubjectTabs">
-        <!-- rendered by JS: 전체 + 과목별 탭 -->
-      </div>
-      <form id="examSubjectForm" class="exam-subject-form">
-        <input type="text" id="examSubjectText" placeholder="과목 탭 추가 (예: 수학)" maxlength="20">
-        <button type="submit" class="chip-btn">+ 탭 추가</button>
-      </form>
-
-      <ul class="todo-list" id="examChecklistList">
-        <!-- rendered by JS -->
-      </ul>
-
-      <form id="examChecklistForm" class="add-row">
-        <span class="add-row-plus">+</span>
-        <input type="text" id="examChecklistText" placeholder="체크리스트 항목을 입력하고 Enter" required maxlength="80">
-      </form>
-      <p class="empty-state" id="examChecklistEmpty">아직 체크리스트가 없어요. 시험 전에 할 일을 적어보세요 📝</p>
-    </section>
-
-  </main>
-
-  </section>
-
-  <!-- 집중 (Study Timer) Tab -->
-  <section class="tab-panel" id="panel-study">
-    <div class="study-grid">
-      <div class="card subject-card">
-        <div class="card-head">
-          <h2><span class="card-icon">📚</span> 과목</h2>
-          <span class="badge" id="subjectBadge">0개</span>
-        </div>
-
-        <ul class="subject-list" id="subjectList"></ul>
-
-        <form id="subjectForm" class="add-row">
-          <span class="add-row-plus">+</span>
-          <input type="text" id="subjectText" placeholder="과목을 입력하고 Enter" required maxlength="40">
-        </form>
-        <p class="empty-state" id="subjectEmpty">과목을 추가하고 눌러서 선택해보세요 📖</p>
-      </div>
-
-      <div class="card timer-card">
-        <p class="timer-subject" id="timerSubjectLabel">과목을 선택해주세요</p>
-        <div class="timer-display" id="timerDisplay">00:00:00</div>
-        <p class="rest-display hidden" id="restDisplay">쉰 시간 00:00:00</p>
-        <div class="timer-btn-row">
-          <button class="btn-measure" id="measureBtn" disabled>▶ 측정 시작</button>
-          <button class="btn-rest hidden" id="restBtn" type="button">☕ 쉬기</button>
-        </div>
-        <p class="timer-hint" id="timerHint">1분마다 780 성휘를 획득해요</p>
-      </div>
-    </div>
-
-    <div class="card today-total-card">
-      <p class="today-total-label">오늘 총 공부시간</p>
-      <div class="today-total-display" id="todayTotalDisplay">00:00:00</div>
-    </div>
-  </section>
-
-  <!-- 여정 Tab -->
-  <section class="tab-panel" id="panel-journey">
-    <div class="card journey-summary-card">
-      <div class="card-head">
-        <h2><span class="card-icon">🗺️</span> 여정</h2>
-      </div>
-      <div class="journey-summary-grid">
-        <div class="profile-stat">
-          <span class="profile-stat-label">누적 공부시간</span>
-          <strong class="profile-stat-value stat-shine" id="journeyCumulative">0분</strong>
-        </div>
-        <div class="profile-stat">
-          <span class="profile-stat-label">성핵</span>
-          <strong class="profile-stat-value stat-shine" id="journeyCores">0개</strong>
-        </div>
-        <div class="profile-stat">
-          <span class="profile-stat-label">별자리 인장</span>
-          <strong class="profile-stat-value stat-shine" id="journeySeals">0개</strong>
-        </div>
-      </div>
-    </div>
-
-    <div class="card boost-card">
-      <div class="card-head">
-        <h2><span class="card-icon">⚡</span> 성휘 부스트</h2>
-        <span class="badge" id="boostBadge">완료</span>
-      </div>
-      <p class="rarity-note" id="boostDesc">업데이트 기념 일회성 성휘 부스트를 모두 사용했어요.</p>
-    </div>
-
-    <div class="journey-grid">
-      <div class="card">
-        <div class="card-head">
-          <h2><span class="card-icon">☀️</span> 일일 임무</h2>
-        </div>
-        <ul class="quest-list" id="journeyDailyList"></ul>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2><span class="card-icon">🗓️</span> 주간 임무</h2>
-        </div>
-        <ul class="quest-list" id="journeyWeeklyList"></ul>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <h2><span class="card-icon">🧭</span> 판타지 세계 지도 — 지역 해금</h2>
-        <span class="badge" id="journeyRegionBadge">1 / 12</span>
-      </div>
-      <p class="rarity-note">누적 공부시간을 채우면 새로운 지역이 열려요. 지역 해금은 분당 성휘 수입을 올리지 않아요.</p>
-
-      <div class="region-viewer">
-        <button type="button" class="region-nav-btn" id="regionPrevBtn" aria-label="이전 지역">◀</button>
-
-        <div class="region-viewport">
-          <div class="region-slide" id="regionSlide">
-            <div class="sword-art-box region-art-box">
-              <img id="regionImg" alt="" hidden decoding="async">
-              <span class="sword-art-placeholder" id="regionPlaceholder">이미지 준비 중</span>
-            </div>
-            <div class="region-detail">
-              <span class="region-detail-name" id="regionName">빙결 도서관</span>
-              <p class="region-detail-desc" id="regionDesc"></p>
-              <div class="region-detail-footer">
-                <span class="region-detail-status" id="regionStatus"></span>
-                <button type="button" class="chip-btn" id="regionClaimBtn">수령하기</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <button type="button" class="region-nav-btn" id="regionNextBtn" aria-label="다음 지역">▶</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <h2><span class="card-icon">🏅</span> 업적</h2>
-      </div>
-      <ul class="achievement-list" id="journeyAchievementList"></ul>
-    </div>
-  </section>
-
-  <!-- 검의 전당 Tab -->
-  <section class="tab-panel" id="panel-hall">
-    <div class="gacha-grid sword-theme">
-
-      <div class="card gacha-main-card">
-        <div class="equipped-block">
-          <p class="cultivation-label">현재 장착 검</p>
-          <div class="equipped-layout">
-            <div class="equipped-art sword-art-box">
-              <img id="hallEquippedImg" alt="" hidden decoding="async">
-              <span class="sword-art-placeholder" id="hallEquippedPlaceholder">이미지 준비 중</span>
-            </div>
-            <div class="equipped-info">
-              <span class="sword-grade rar-chip rar-0" id="hallEquippedGrade">시작 검</span>
-              <h2 class="cultivation-name rar-0" id="hallEquippedName">무명의 연습검<span class="enhance-badge" id="hallEquippedEnhanceBadge" hidden></span></h2>
-              <p class="sword-epithet" id="hallEquippedTitle">《첫 걸음을 뗀 자》</p>
-              <span class="resonance-badge" id="hallEquippedResonanceBadge" hidden></span>
-              <p class="sword-lore" id="hallEquippedLore"></p>
-              <p class="cultivation-desc" id="hallEquippedDesc"></p>
-              <div class="cultivation-stats">
-                <div class="cultivation-stat">
-                  <span>검 효율 (1분당)</span>
-                  <strong id="hallEquippedIncome">+0 성휘</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="gacha-controls summon-controls">
-          <button class="btn-draw" id="summonBtn1">1회 소환 <small id="summonCostSingle">50,000 성휘</small></button>
-          <button class="btn-draw" id="summonBtn10">10회 소환 <small id="summonCostTen">450,000 성휘</small></button>
-        </div>
-
-        <div class="gacha-results" id="summonResults"></div>
-        <p class="empty-state" id="summonResultsEmpty">소환 버튼을 눌러 새로운 검을 찾아보세요 ⚔️</p>
-      </div>
-
-      <div class="card rarity-card">
-        <div class="card-head">
-          <h2><span class="card-icon">🎲</span> 등급별 확률</h2>
-        </div>
-        <ul class="rarity-table" id="gradeChanceTable"></ul>
-        <p class="rarity-note">같은 등급 안에서는 모든 검이 동일한 확률로 등장해요.</p>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2><span class="card-icon">🔮</span> 천명 게이지</h2>
-        </div>
-        <p class="rarity-note">표시된 횟수만큼 연속으로 그 등급 이상을 못 뽑으면, 다음 소환에서 확정 지급돼요.</p>
-        <ul class="pity-list" id="pityList"></ul>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2><span class="card-icon">⭐</span> 별자리 인장 확정 소환</h2>
-          <span class="badge" id="sealBalance">0개</span>
-        </div>
-        <ul class="seal-tier-list" id="sealRedeemList"></ul>
-      </div>
-
-      <div class="card owned-swords-card">
-        <div class="card-head">
-          <h2><span class="card-icon">🗡️</span> 보유 검 · 장착 선택</h2>
-          <span class="badge" id="hallOwnedCount">0 / 0</span>
-        </div>
-        <p class="rarity-note">새로 얻은 검은 자동으로 장착되지 않아요. 원하는 검을 직접 골라 장착해주세요. 지금보다 효율이 높은 검에는 <span class="recommend-badge">추천</span> 표시가 붙어요.</p>
-        <ul class="owned-sword-list" id="hallOwnedList"></ul>
-        <p class="empty-state" id="hallOwnedEmpty">아직 소환한 검이 없어요. 위에서 첫 검을 소환해보세요 ⚔️</p>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- 성장 Tab -->
-  <section class="tab-panel" id="panel-growth">
-    <div class="exam-tab-row" id="growthSubtabs">
-      <button type="button" class="exam-tab active" data-sub="enhance">✨ 강화</button>
-      <button type="button" class="exam-tab" data-sub="resonance">💫 공명</button>
-      <button type="button" class="exam-tab" data-sub="relics">🏺 유물함</button>
-    </div>
-
-    <div class="growth-subpanel active" id="growth-enhance">
-      <div class="card enhance-card-wrap sword-theme">
-        <div class="enhance-select-row">
-          <label for="growthEnhanceSelect">강화할 검</label>
-          <select id="growthEnhanceSelect"></select>
-          <span class="fragment-badge"><span class="fragment-icon" aria-hidden="true"></span> 보유 <strong id="growthEnhanceFragmentCount">0</strong></span>
-        </div>
-        <div class="enhance-display" id="growthEnhanceDisplay">
-          <img class="enhance-badge-art" id="growthEnhanceBadgeArt" alt="" hidden>
-          <span class="enhance-sword-grade" id="growthEnhanceGrade"></span>
-          <h3 class="enhance-sword-name" id="growthEnhanceName"></h3>
-          <p class="enhance-income" id="growthEnhanceLevel"></p>
-          <p class="enhance-income" id="growthEnhanceIncome"></p>
-          <div class="enhance-action">
-            <p class="enhance-next-info" id="growthEnhanceNextInfo"></p>
-            <button type="button" class="btn-draw" id="growthEnhanceBtn">강화하기</button>
-          </div>
-        </div>
-        <p class="empty-state" id="growthEnhanceEmpty">먼저 검의 전당에서 검을 하나 이상 소환해보세요 ⚔️</p>
-      </div>
-    </div>
-
-    <div class="growth-subpanel" id="growth-resonance">
-      <div class="card enhance-card-wrap sword-theme">
-        <div class="enhance-select-row">
-          <label for="growthResonanceSelect">공명할 검</label>
-          <select id="growthResonanceSelect"></select>
-        </div>
-        <div class="enhance-display" id="growthResonanceDisplay">
-          <span class="enhance-sword-grade" id="growthResonanceGrade"></span>
-          <h3 class="enhance-sword-name" id="growthResonanceName"></h3>
-          <p class="enhance-income" id="growthResonanceStageName"></p>
-          <p class="enhance-income" id="growthResonanceProgress"></p>
-          <div class="enhance-action">
-            <p class="enhance-next-info" id="growthResonanceNextInfo"></p>
-            <button type="button" class="btn-draw" id="growthResonanceBtn">공명하기</button>
-          </div>
-        </div>
-        <p class="empty-state" id="growthResonanceEmpty">먼저 검의 전당에서 검을 하나 이상 소환해보세요 ⚔️</p>
-      </div>
-    </div>
-
-    <div class="growth-subpanel" id="growth-relics">
-      <div class="card">
-        <div class="card-head">
-          <h2><span class="card-icon">🏺</span> 유물함</h2>
-        </div>
-        <p class="rarity-note">유물은 성휘 수입이나 전투 성능을 제공하지 않는 기록용 콘텐츠예요.</p>
-        <ul class="owned-sword-list" id="growthRelicsList"></ul>
-        <p class="empty-state" id="growthRelicsEmpty">아직 보관된 유물이 없어요.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 도감 Tab -->
-  <section class="tab-panel" id="panel-codex">
-    <div class="card codex-card-wrap sword-theme">
-      <div class="card-head">
-        <h2><span class="card-icon">📖</span> 도감</h2>
-        <span class="badge" id="codexProgress">0 / 0</span>
-      </div>
-      <p class="codex-note">한 번이라도 소환한 검만 별호와 설정이 공개돼요.</p>
-      <section class="codex-showcase" id="codexShowcase" hidden aria-live="polite">
-        <div class="codex-showcase-art">
-          <div class="sword-art-box">
-            <img id="codexShowcaseImg" alt="" hidden decoding="async">
-            <span class="sword-art-placeholder" id="codexShowcasePlaceholder">이미지 준비 중</span>
-          </div>
-        </div>
-        <div class="codex-showcase-info">
-          <div class="codex-showcase-topline">
-            <span class="codex-grade" id="codexShowcaseGrade"></span>
-            <button class="codex-showcase-close" id="codexShowcaseClose" type="button" aria-label="선택한 검 전시 닫기">×</button>
-          </div>
-          <h3 class="codex-showcase-name"><span id="codexShowcaseName"></span><span class="enhance-badge" id="codexShowcaseEnhance" hidden></span></h3>
-          <p class="codex-showcase-epithet" id="codexShowcaseTitle"></p>
-          <p class="codex-showcase-epithet" id="codexShowcaseResonance"></p>
-          <div class="codex-showcase-copy">
-            <p class="codex-lore" id="codexShowcaseLore"></p>
-            <p class="codex-desc" id="codexShowcaseDesc"></p>
-            <p class="codex-bonus" id="codexShowcaseIncome"></p>
-          </div>
-        </div>
-      </section>
-      <div class="codex-grid" id="codexGrid"></div>
-    </div>
-  </section>
-
-  <!-- 기록 (행복 + 업적) Tab -->
-  <section class="tab-panel" id="panel-record">
-    <div class="card happiness-hero-card" id="happinessHeroCard">
-      <div class="happiness-effect-layer" id="happinessEffectLayer" aria-hidden="true"></div>
-      <p class="happiness-label">오늘의 행복지수</p>
-      <div class="happiness-index" id="happinessIndex">0</div>
-      <p class="happiness-tier-name" id="happinessTierName">고요한 하루</p>
-      <p class="happiness-tier-hint" id="happinessTierHint">칭찬과 감사를 적을수록 행복지수가 올라가요</p>
-    </div>
-
-    <div class="card happiness-list-card">
-      <div class="card-head">
-        <h2><span class="card-icon">😊</span> 칭찬 &amp; 감사 일기</h2>
-        <span class="badge" id="happinessBadge">0개</span>
-      </div>
-
-      <ul class="todo-list" id="happinessList">
-        <!-- rendered by JS -->
-      </ul>
-
-      <form id="happinessForm" class="add-row">
-        <span class="add-row-plus">+</span>
-        <input type="text" id="happinessText" placeholder="오늘 나에게 칭찬할 점, 감사한 점을 적어보세요" required maxlength="120">
-      </form>
-      <p class="empty-state" id="happinessEmpty">아직 적은 게 없어요. 작은 것도 좋아요 🌱</p>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <h2><span class="card-icon">🏅</span> 업적</h2>
-      </div>
-      <ul class="achievement-list" id="recordAchievementList"></ul>
-    </div>
-  </section>
-
-  <!-- Profile Tab -->
-  <section class="tab-panel" id="panel-profile">
-    <div class="profile-grid">
-      <div class="card profile-card">
-        <div class="avatar-upload">
-          <label class="avatar-circle" id="avatarCircle" for="avatarInput">
-            <span class="avatar-photo">
-              <img id="avatarImg" alt="" hidden>
-              <span class="avatar-placeholder" id="avatarPlaceholder">🙂</span>
-            </span>
-            <span class="avatar-edit-badge">📷</span>
-          </label>
-          <input type="file" id="avatarInput" accept="image/*" hidden>
-        </div>
-
-        <form id="nicknameForm" class="nickname-form">
-          <input type="text" id="nicknameInput" placeholder="닉네임을 입력하세요" maxlength="16">
-          <button type="submit" class="btn-primary">저장</button>
-        </form>
-        <p class="profile-note">닉네임을 설정하면 랭킹판에 아이디 대신 사진과 닉네임이 표시돼요.</p>
-
-        <div class="profile-epithet-row">
-          <p class="profile-note">대표 별호</p>
-          <select id="profileEpithetSelect" hidden></select>
-          <p class="profile-stat-value" id="profileEpithetValue">완전공명에 도달한 검이 없어요</p>
-        </div>
-      </div>
-
-      <div class="profile-side">
-        <div class="card profile-stats-card">
-          <div class="card-head">
-            <h2><span class="card-icon">📊</span> 내 정보</h2>
-          </div>
-          <div class="profile-stats-grid">
-            <div class="profile-stat">
-              <span class="profile-stat-label">장착 검</span>
-              <strong class="profile-stat-value" id="profileSword">-</strong>
-            </div>
-            <div class="profile-stat">
-              <span class="profile-stat-label">성휘</span>
-              <strong class="profile-stat-value" id="profileGold">0</strong>
-            </div>
-            <div class="profile-stat">
-              <span class="profile-stat-label">성핵</span>
-              <strong class="profile-stat-value" id="profileCores">0개</strong>
-            </div>
-            <div class="profile-stat">
-              <span class="profile-stat-label">별자리 인장</span>
-              <strong class="profile-stat-value" id="profileSeals">0개</strong>
-            </div>
-            <div class="profile-stat">
-              <span class="profile-stat-label">오늘 공부시간</span>
-              <strong class="profile-stat-value" id="profileTodayStudy">0분</strong>
-            </div>
-            <div class="profile-stat">
-              <span class="profile-stat-label">최근 7일 공부시간</span>
-              <strong class="profile-stat-value" id="profileWeekStudy">0분</strong>
-            </div>
-            <div class="profile-stat">
-              <span class="profile-stat-label">총 공부시간</span>
-              <strong class="profile-stat-value" id="profileTotalStudy">0분</strong>
-            </div>
-            <div class="profile-stat">
-              <span class="profile-stat-label">검 수집률</span>
-              <strong class="profile-stat-value" id="profileCollection">0 / 42</strong>
-            </div>
-            <div class="profile-stat">
-              <span class="profile-stat-label">최고 공명 단계</span>
-              <strong class="profile-stat-value" id="profileMaxResonance">고요</strong>
-            </div>
-            <div class="profile-stat">
-              <span class="profile-stat-label">연속 달성일</span>
-              <strong class="profile-stat-value" id="profileStreak">0일</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="card profile-rank-card">
-          <div class="card-head">
-            <h2><span class="card-icon">🏆</span> 내 랭킹</h2>
-          </div>
-          <ul class="profile-rank-list" id="profileRankList"></ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Ranking Tab -->
-  <section class="tab-panel" id="panel-ranking">
-    <div class="card ranking-card">
-      <div class="card-head">
-        <h2><span class="card-icon">🏆</span> 전체 랭킹</h2>
-        <span class="my-rank" id="myRank">-</span>
-      </div>
-
-      <div class="rank-category-nav" id="rankCategoryNav">
-        <button class="rank-cat-btn active" data-cat="study_today">☀️ 오늘 공부</button>
-        <button class="rank-cat-btn" data-cat="study_week">📅 최근 7일</button>
-        <button class="rank-cat-btn" data-cat="study_month">🗓️ 최근 30일</button>
-        <button class="rank-cat-btn" data-cat="study_total">⏳ 총 공부시간</button>
-        <button class="rank-cat-btn" data-cat="sword_collection">📖 도감 수집률</button>
-        <button class="rank-cat-btn" data-cat="max_resonance_stage">💫 최고 공명</button>
-        <button class="rank-cat-btn" data-cat="sword_power">⚔️ 검 랭킹</button>
-      </div>
-
-      <ul class="rank-list" id="rankList"></ul>
-      <p class="empty-state" id="rankEmpty">아직 랭킹 데이터가 없어요.</p>
-    </div>
-  </section>
-
-  <!-- Settings Tab -->
-  <section class="tab-panel" id="panel-settings">
-    <div class="card settings-card">
-      <div class="card-head">
-        <h2><span class="card-icon">⚙️</span> 설정</h2>
-      </div>
-
-      <div class="settings-row">
-        <div class="settings-row-text">
-          <p class="settings-row-title">테마</p>
-          <p class="settings-row-desc">라이트 / 다크 모드를 전환해요</p>
-        </div>
-        <button class="theme-switch" id="themeSwitch" type="button" role="switch" aria-checked="false">
-          <span class="theme-switch-thumb"></span>
-        </button>
-      </div>
-
-      <div class="settings-row">
-        <div class="settings-row-text">
-          <p class="settings-row-title">계정</p>
-          <p class="settings-row-desc">현재 로그인: <strong id="settingsUsername">-</strong></p>
-        </div>
-        <button class="chip-btn danger" id="logoutBtn" type="button">로그아웃</button>
-      </div>
-
-      <div class="settings-row">
-        <div class="settings-row-text">
-          <p class="settings-row-title">도감</p>
-          <p class="settings-row-desc">보유하지 않은 검을 전부 소유 상태로 지급해요</p>
-        </div>
-        <button class="chip-btn" id="grantAllSwordsBtn" type="button">모든 검 지급</button>
-      </div>
-    </div>
-  </section>
-
-  <footer class="footer">
-    <p>모든 데이터는 로그인한 계정에 안전하게 저장되며, 다른 기기에서도 로그인하면 이어서 볼 수 있어요.</p>
-  </footer>
+  <div class="nav">
+    <button class="btn" id="prev" aria-label="이전 달">‹</button>
+    <div class="title" id="title"></div>
+    <button class="btn" id="next" aria-label="다음 달">›</button>
+    <button class="btn" id="today">오늘</button>
+  </div>
+  <div class="legend" id="legend"></div>
+  <p class="status" id="status">불러오는 중…</p>
+  <div class="grid" id="grid"></div>
 </div>
 
-<div class="toast" id="toast"></div>
-
-<div class="update-banner" id="updateBanner" role="status" aria-live="polite">
-  <span class="update-banner-text">🔄 새로운 업데이트가 있어요. 새로고침하면 최신 버전으로 이용할 수 있어요.</span>
-  <div class="update-banner-actions">
-    <button type="button" class="btn-primary update-banner-btn" id="updateBannerRefreshBtn">새로고침</button>
-    <button type="button" class="update-banner-close" id="updateBannerCloseBtn" aria-label="나중에 하기">×</button>
+<!-- 일정 모달 -->
+<div class="overlay" id="evOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2 id="evHead">일정 추가</h2>
+    <label for="fTitle">제목</label>
+    <input id="fTitle" maxlength="80" placeholder="예: 병원 예약, 가족 외식">
+    <div class="row">
+      <div><label for="fDate">날짜</label><input id="fDate" type="date"></div>
+      <div><label for="fTime">시간 (선택)</label><input id="fTime" type="time"></div>
+    </div>
+    <label for="fWho">누구</label>
+    <select id="fWho"></select>
+    <label for="fNote">메모 (선택)</label>
+    <textarea id="fNote" maxlength="500"></textarea>
+    <div class="actions">
+      <button class="btn danger" id="evDelete" style="margin-right:auto;display:none">삭제</button>
+      <button class="btn" id="evCancel">닫기</button>
+      <button class="btn primary" id="evSave">저장</button>
+    </div>
   </div>
 </div>
 
-<template id="scheduleItemTemplate">
-  <li class="schedule-item">
-    <div class="dday-pill"></div>
-    <div class="schedule-info">
-      <p class="schedule-title"></p>
-      <p class="schedule-date"></p>
+<!-- 하루 보기 모달 -->
+<div class="overlay" id="dayOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2 id="dayHead"></h2>
+    <div class="list" id="dayList"></div>
+    <div class="actions">
+      <button class="btn" id="dayClose">닫기</button>
+      <button class="btn primary" id="dayAdd">+ 이 날 일정 추가</button>
     </div>
-    <button class="icon-btn delete-btn" title="삭제">✕</button>
-  </li>
-</template>
-
-<template id="todoItemTemplate">
-  <li class="todo-item">
-    <button class="check-btn" title="완료 표시"></button>
-    <span class="todo-text"></span>
-    <div class="percent-control">
-      <input type="range" min="0" max="100" step="5" class="percent-slider" title="완료율 직접 입력">
-      <span class="percent-value">0%</span>
-    </div>
-    <button class="icon-btn delete-btn" title="삭제">✕</button>
-  </li>
-</template>
-
-<template id="happinessItemTemplate">
-  <li class="todo-item happiness-item">
-    <span class="happiness-item-icon" aria-hidden="true">💛</span>
-    <span class="todo-text"></span>
-  </li>
-</template>
-
-<template id="examChecklistItemTemplate">
-  <li class="todo-item">
-    <button class="check-btn" title="완료 표시"></button>
-    <span class="todo-text"></span>
-    <button class="icon-btn delete-btn" title="삭제">✕</button>
-  </li>
-</template>
-
-<template id="subjectItemTemplate">
-  <li class="subject-item">
-    <button class="subject-select-btn" title="과목 선택">▶</button>
-    <span class="subject-name"></span>
-    <span class="subject-time">오늘 0분</span>
-    <button class="icon-btn delete-btn" title="삭제">✕</button>
-  </li>
-</template>
-
-<template id="swordResultTemplate">
-  <div class="sword-result">
-    <span class="sword-result-grade"></span>
-    <span class="sword-result-name"></span>
-    <span class="sword-result-hanja"></span>
-    <span class="sword-result-tag"></span>
   </div>
-</template>
+</div>
 
-<template id="codexCardTemplate">
-  <article class="codex-card" aria-selected="false">
-    <div class="codex-art sword-art-box small">
-      <img class="codex-art-img" alt="" loading="lazy" decoding="async" hidden>
-      <span class="sword-art-placeholder codex-art-placeholder">이미지 준비 중</span>
-      <span class="codex-lock" aria-hidden="true">🔒</span>
-      <span class="codex-open-hint">전시하기</span>
+<!-- 가족 관리 모달 -->
+<div class="overlay" id="memOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2>가족 구성원</h2>
+    <div id="memList"></div>
+    <button class="btn" id="memNew">+ 구성원 추가</button>
+    <p class="note">이름과 색을 바꾸면 모든 기기에 같이 바뀝니다. 구성원을 삭제해도 이미 등록된 일정은 남고, 회색으로 표시됩니다.</p>
+    <div class="actions">
+      <button class="btn" id="memCancel">닫기</button>
+      <button class="btn primary" id="memSave">저장</button>
     </div>
-    <div class="codex-summary">
-      <span class="codex-grade"></span>
-      <h3 class="codex-name"><span class="codex-name-text"></span><span class="enhance-badge codex-enhance-badge" hidden></span></h3>
-    </div>
-  </article>
-</template>
+  </div>
+</div>
 
-<template id="rankRowTemplate">
-  <li class="rank-row">
-    <span class="rank-medal"></span>
-    <span class="rank-avatar" aria-hidden="true"></span>
-    <span class="rank-username"></span>
-    <span class="rank-value"></span>
-  </li>
-</template>
+<script>
+(function(){
+  var DEFAULT_MEMBERS=[
+    {id:"m1",name:"엄마",color:"#e2724a"},
+    {id:"m2",name:"아빠",color:"#4a7bd0"},
+    {id:"m3",name:"아이",color:"#3aa57a"},
+    {id:"all",name:"온 가족",color:"#8b6bc4"}
+  ];
+  var $=function(id){return document.getElementById(id)};
+  var db=null,canWrite=true;
+  var events=[],members=DEFAULT_MEMBERS.slice(),hidden={};
+  var view=new Date();view.setDate(1);
+  var editingId=null,dayDate=null,memDraft=[];
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="js/app.js?v=20261209-grantall1"></script>
+  function pad(n){return n<10?"0"+n:""+n}
+  function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+  function parse(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+  function memberOf(id){
+    for(var i=0;i<members.length;i++)if(members[i].id===id)return members[i];
+    return {id:id,name:"(삭제된 구성원)",color:"#999"};
+  }
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+  /* ---------- 렌더 ---------- */
+  function render(){
+    $("title").textContent=view.getFullYear()+"년 "+(view.getMonth()+1)+"월";
+    // 범례
+    var lg=$("legend");lg.textContent="";
+    members.forEach(function(m){
+      var c=el("button","chip"+(hidden[m.id]?" off":""));
+      var d=el("span","dot");d.style.background=m.color;
+      c.appendChild(d);c.appendChild(document.createTextNode(m.name));
+      c.onclick=function(){hidden[m.id]=!hidden[m.id];render()};
+      lg.appendChild(c);
+    });
+    // 그리드
+    var g=$("grid");g.textContent="";
+    ["일","월","화","수","목","금","토"].forEach(function(n){g.appendChild(el("div","dow",n))});
+    var first=new Date(view.getFullYear(),view.getMonth(),1);
+    var start=new Date(first);start.setDate(1-first.getDay());
+    var todayS=ymd(new Date());
+    var byDate={};
+    events.forEach(function(e){
+      if(hidden[e.who])return;
+      (byDate[e.date]=byDate[e.date]||[]).push(e);
+    });
+    Object.keys(byDate).forEach(function(k){
+      byDate[k].sort(function(a,b){return (a.time||"99")<(b.time||"99")?-1:1});
+    });
+    for(var i=0;i<42;i++){
+      var d=new Date(start);d.setDate(start.getDate()+i);
+      if(i>=35&&d.getMonth()!==view.getMonth())break;
+      var s=ymd(d);
+      var cell=el("div","day"+(d.getMonth()!==view.getMonth()?" other":"")+(s===todayS?" today":"")+(d.getDay()===0?" sun":"")+(d.getDay()===6?" sat":""));
+      cell.appendChild(el("span","num",d.getDate()));
+      var list=byDate[s]||[];
+      var max=window.innerWidth<=600?2:3;
+      list.slice(0,max).forEach(function(e){
+        var chip=el("span","ev",(e.time?e.time+" ":"")+e.title);
+        chip.style.background=memberOf(e.who).color;
+        cell.appendChild(chip);
+      });
+      if(list.length>max)cell.appendChild(el("div","more","+"+(list.length-max)+"개 더"));
+      (function(s){cell.onclick=function(){openDay(s)}})(s);
+      g.appendChild(cell);
+    }
+    if(dayDate)renderDay();
+  }
+
+  /* ---------- 하루 보기 ---------- */
+  function openDay(s){dayDate=s;renderDay();$("dayOverlay").classList.add("open")}
+  function renderDay(){
+    var d=parse(dayDate);
+    $("dayHead").textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+"일월화수목금토".charAt(d.getDay())+")";
+    var l=$("dayList");l.textContent="";
+    var list=events.filter(function(e){return e.date===dayDate}).sort(function(a,b){return (a.time||"99")<(b.time||"99")?-1:1});
+    if(!list.length)l.appendChild(el("div","empty","등록된 일정이 없어요."));
+    list.forEach(function(e){
+      var m=memberOf(e.who);
+      var it=el("div","item");
+      var dot=el("span","dot");dot.style.background=m.color;
+      var box=el("div");
+      box.appendChild(el("div","t",e.title));
+      box.appendChild(el("div","s",[e.time,m.name,e.note].filter(Boolean).join(" · ")));
+      it.appendChild(dot);it.appendChild(box);
+      it.onclick=function(){openEvent(e)};
+      l.appendChild(it);
+    });
+    $("dayAdd").style.display=canWrite?"":"none";
+  }
+  $("dayClose").onclick=function(){dayDate=null;$("dayOverlay").classList.remove("open")};
+  $("dayAdd").onclick=function(){openEvent(null,dayDate)};
+
+  /* ---------- 일정 편집 ---------- */
+  function fillWho(sel){
+    var w=$("fWho");w.textContent="";
+    members.forEach(function(m){var o=el("option",null,m.name);o.value=m.id;w.appendChild(o)});
+    if(sel&&!members.some(function(m){return m.id===sel})){var o=el("option",null,"(삭제된 구성원)");o.value=sel;w.appendChild(o)}
+    w.value=sel||members[0].id;
+  }
+  function openEvent(e,date){
+    if(!canWrite&&!e)return;
+    editingId=e?e.id:null;
+    $("evHead").textContent=e?"일정 수정":"일정 추가";
+    $("fTitle").value=e?e.title:"";
+    $("fDate").value=e?e.date:(date||ymd(new Date()));
+    $("fTime").value=e&&e.time||"";
+    $("fNote").value=e&&e.note||"";
+    fillWho(e&&e.who);
+    $("evDelete").style.display=(e&&canWrite)?"":"none";
+    $("evSave").style.display=canWrite?"":"none";
+    $("evOverlay").classList.add("open");
+    setTimeout(function(){$("fTitle").focus()},30);
+  }
+  function closeEvent(){$("evOverlay").classList.remove("open");editingId=null}
+  $("btnAdd").onclick=function(){openEvent(null,dayDate||ymd(new Date()))};
+  $("evCancel").onclick=closeEvent;
+  var saving=false;
+  $("evSave").onclick=async function(){
+    if(saving)return;
+    var title=$("fTitle").value.trim(),date=$("fDate").value;
+    if(!title){$("fTitle").focus();return}
+    if(!date){$("fDate").focus();return}
+    if(!db){setStatus("저장소에 연결되지 않았어요.");return}
+    var data={title:title,date:date,time:$("fTime").value||"",who:$("fWho").value,note:$("fNote").value.trim(),updatedAt:Date.now()};
+    saving=true;
+    try{
+      var ref=editingId?db.doc("events/"+editingId):db.collection("events").doc();
+      await ref.set(data);
+      closeEvent();
+    }catch(err){setStatus("저장하지 못했어요. 권한(편집자/기여자)을 확인해 주세요.")}
+    saving=false;
+  };
+  $("evDelete").onclick=async function(){
+    if(!editingId||!db||saving)return;
+    if(this.dataset.arm!=="1"){this.dataset.arm="1";this.textContent="한 번 더 누르면 삭제";var b=this;setTimeout(function(){b.dataset.arm="";b.textContent="삭제"},2500);return}
+    this.dataset.arm="";this.textContent="삭제";
+    saving=true;
+    try{await db.doc("events/"+editingId).delete();closeEvent()}
+    catch(err){setStatus("삭제하지 못했어요.")}
+    saving=false;
+  };
+
+  /* ---------- 가족 관리 ---------- */
+  function renderMem(){
+    var box=$("memList");box.textContent="";
+    memDraft.forEach(function(m,i){
+      var r=el("div","mrow");
+      var c=el("input");c.type="color";c.value=m.color;c.oninput=function(){m.color=c.value};
+      var n=el("input");n.value=m.name;n.maxLength=12;n.oninput=function(){m.name=n.value};
+      var x=el("button","btn danger","✕");x.setAttribute("aria-label","삭제");
+      x.onclick=function(){memDraft.splice(i,1);renderMem()};
+      r.appendChild(c);r.appendChild(n);r.appendChild(x);box.appendChild(r);
+    });
+  }
+  $("btnMembers").onclick=function(){
+    memDraft=members.map(function(m){return {id:m.id,name:m.name,color:m.color}});
+    renderMem();$("memOverlay").classList.add("open");
+  };
+  $("memNew").onclick=function(){
+    var palette=["#d6477f","#c9a227","#2a9d9d","#7a5c3b","#5b6ee1"];
+    memDraft.push({id:"m"+Date.now().toString(36),name:"",color:palette[memDraft.length%palette.length]});
+    renderMem();
+  };
+  $("memCancel").onclick=function(){$("memOverlay").classList.remove("open")};
+  $("memSave").onclick=async function(){
+    var list=memDraft.map(function(m){return {id:m.id,name:m.name.trim(),color:m.color}}).filter(function(m){return m.name});
+    if(!list.length){return}
+    if(!db){setStatus("저장소에 연결되지 않았어요.");return}
+    try{await db.doc("settings/members").set({list:list});$("memOverlay").classList.remove("open")}
+    catch(err){setStatus("저장하지 못했어요. 권한을 확인해 주세요.")}
+  };
+
+  /* ---------- 공통 ---------- */
+  document.querySelectorAll(".overlay").forEach(function(o){
+    o.addEventListener("mousedown",function(e){if(e.target===o){o.classList.remove("open");if(o.id==="dayOverlay")dayDate=null;if(o.id==="evOverlay")editingId=null}});
+  });
+  $("prev").onclick=function(){view.setMonth(view.getMonth()-1);render()};
+  $("next").onclick=function(){view.setMonth(view.getMonth()+1);render()};
+  $("today").onclick=function(){view=new Date();view.setDate(1);render()};
+  window.addEventListener("resize",function(){render()});
+  function setStatus(t){$("status").textContent=t}
+
+  /* ---------- 동기화 ---------- */
+  render();
+  (async function(){
+    var timer=setTimeout(function(){setStatus("아직 서버에 연결되지 않았어요. 보이는 내용이 최신이 아닐 수 있어요.")},10000);
+    try{
+      var u=await claude.use("user");
+      if(u&&u.can){var w=await u.can("data.write");if(w===false){canWrite=false;$("btnAdd").style.display="none";$("btnMembers").style.display="none"}}
+      db=await claude.use("db");
+    }catch(e){db=null}
+    if(!db){
+      clearTimeout(timer);
+      setStatus("공유 저장소를 쓸 수 없어요. 로그인한 상태에서 공유 링크로 열어 주세요.");
+      $("btnAdd").style.display="none";$("btnMembers").style.display="none";
+      return;
+    }
+    function ok(){clearTimeout(timer);setStatus(canWrite?"모든 기기와 실시간으로 동기화되고 있어요.":"보기 전용입니다. (일정을 쓰려면 기여자 권한이 필요해요.)")}
+    function fail(){clearTimeout(timer);setStatus("연결이 끊겼어요. 페이지를 다시 열어 주세요.")}
+    db.collection("events").onSnapshot(function(snap){
+      events=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});
+      if(!snap.metadata.fromCache)ok();
+      render();
+    },fail);
+    db.doc("settings/members").onSnapshot(function(snap){
+      var d=snap.exists?snap.data():null;
+      members=(d&&Array.isArray(d.list)&&d.list.length)?d.list:DEFAULT_MEMBERS.slice();
+      render();
+    },function(){});
+  })();
+})();
+</script>
 </body>
 </html>
